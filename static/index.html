@@ -1,36 +1,58 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tóm tắt tin tức tiếng Việt</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <main class="container">
     <h1>Tóm tắt tin tức tiếng Việt</h1>
+    <p class="subtitle">Trích xuất thông tin trọng tâm bằng đồ thị ngữ nghĩa kết hợp (Hybrid TextRank &amp; MMR)</p>
 
     <form id="summary-form">
-      <textarea
-        id="text-input"
-        rows="10"
-        placeholder="Dán nội dung bài báo vào đây..."
-        required
-      ></textarea>
+      <input type="text" id="title-input" placeholder="Tiêu đề bài báo (không bắt buộc — giúp tăng độ chính xác)..." />
+
+      <textarea id="text-input" rows="9" placeholder="Dán nội dung bài báo vào đây..." required></textarea>
 
       <div class="controls">
-        <label for="num-sentences">Số câu tóm tắt:</label>
-        <input type="number" id="num-sentences" value="2" min="1" max="10" />
-        <button type="submit">Tóm tắt</button>
+        <div class="control-group">
+          <label for="method-select">Mô hình:</label>
+          <select id="method-select">
+            <option value="hybrid" selected>Hybrid (SBERT + TF-IDF + MMR)</option>
+            <option value="sbert">Vietnamese-SBERT + TextRank</option>
+            <option value="tfidf">TF-IDF + TextRank (Cơ bản)</option>
+            <option value="lead">Lead-N (N câu đầu)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="num-sentences">Số câu:</label>
+          <input type="number" id="num-sentences" value="2" min="1" max="10" />
+        </div>
+
+        <button type="submit" id="submit-btn">Tóm tắt</button>
       </div>
     </form>
 
-    <section>
-      <h2>Kết quả</h2>
+    <section class="result-section">
+      <div class="result-header">
+        <h2>Bản tóm tắt</h2>
+        <span id="stats-badge" class="badge hidden"></span>
+      </div>
       <p id="result-box">Kết quả tóm tắt sẽ hiển thị ở đây.</p>
+    </section>
+
+    <section id="explain-section" class="explain-section hidden">
+      <h3>Phân tích mức độ quan trọng từng câu</h3>
+      <div id="sentences-list" class="sentences-list"></div>
     </section>
   </main>
 
   <script src="main.js"></script>
 </body>
+
 </html>

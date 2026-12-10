@@ -4,3 +4,4 @@ pyvi
 scikit-learn
 networkx
 rouge-score
+sentence-transformers
