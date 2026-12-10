@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tóm tắt tin tức tiếng Việt</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Tóm tắt tin tức tiếng Việt</h1>
+
+    <form id="summary-form">
+      <textarea
+        id="text-input"
+        rows="10"
+        placeholder="Dán nội dung bài báo vào đây..."
+        required
+      ></textarea>
+
+      <div class="controls">
+        <label for="num-sentences">Số câu tóm tắt:</label>
+        <input type="number" id="num-sentences" value="2" min="1" max="10" />
+        <button type="submit">Tóm tắt</button>
+      </div>
+    </form>
+
+    <section>
+      <h2>Kết quả</h2>
+      <p id="result-box">Kết quả tóm tắt sẽ hiển thị ở đây.</p>
+    </section>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>

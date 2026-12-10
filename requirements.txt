@@ -1,0 +1,6 @@
+flask
+flask-cors
+pyvi
+scikit-learn
+networkx
+rouge-score
