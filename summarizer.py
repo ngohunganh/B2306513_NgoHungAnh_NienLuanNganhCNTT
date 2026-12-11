@@ -34,27 +34,26 @@ def clean_text(text: str) -> str:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Tách câu tiếng Việt có bảo vệ các từ viết tắt phổ biến trong báo chí."""
+    """Tách câu bảo vệ từ viết tắt, hỗ trợ cả văn bản chuẩn lẫn dữ liệu viết thường."""
+    abbrevs = [
+        "TP.", "PGS.", "TS.", "ThS.", "GS.", "BS.", "KS.",
+        "UBND.", "HĐND.", "TNHH.", "CP.", "QĐ.", "NĐ.", "TT.",
+        "Mr.", "Mrs.", "Ms.", "Dr.", "Prof.", "vs.", "etc."
+    ]
     protected = text
-    placeholders = {}
+    for i, abbr in enumerate(abbrevs):
+        protected = re.sub(re.escape(abbr), f"__ABBR_{i}__", protected, flags=re.IGNORECASE)
 
-    for idx, abbr in enumerate(ABBREVIATIONS):
-        token = f"__ABBR_{idx}__"
-        if abbr in protected:
-            placeholders[token] = abbr
-            protected = protected.replace(abbr, token)
-
-    # Tách câu tại dấu ., !, ? hoặc dấu … theo sau bởi khoảng trắng và chữ viết hoa/số/ngoặc kép
-    raw_sentences = re.split(r'(?<=[.!?…])\s+(?=[A-ZÀ-Ỹ0-9"“(\[_])', protected)
+    # Tách theo dấu kết thúc câu (. ! ? …) theo sau là khoảng trắng và chữ cái (hoa hoặc thường)
+    raw_sentences = re.split(r'(?<=[.!?…])\s+(?=[A-ZĐÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸa-zđàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹ"“])', protected)
 
     sentences = []
     for s in raw_sentences:
-        for token, abbr in placeholders.items():
-            s = s.replace(token, abbr)
+        for i, abbr in enumerate(abbrevs):
+            s = s.replace(f"__ABBR_{i}__", abbr)
         s = s.strip()
-        if len(s) > 0:
+        if len(s) > 1:  # bỏ qua các mảnh dấu câu đơn lẻ như "."
             sentences.append(s)
-
     return sentences
 
 
@@ -83,15 +82,17 @@ def compute_tfidf_similarity(tokenized_sentences: list[str], tokenized_title: st
 
 
 def compute_sbert_similarity(tokenized_sentences: list[str], tokenized_title: str = "") -> tuple[np.ndarray, np.ndarray]:
-    """Tính ma trận tương đồng ngữ nghĩa bằng Vietnamese-SBERT."""
+    """Gộp câu và tiêu đề vào 1 lần encode duy nhất để tăng tốc gấp đôi trên CPU."""
     model = get_sbert_model()
-    sent_embeddings = model.encode(tokenized_sentences, normalize_embeddings=True)
-    sim_matrix = np.matmul(sent_embeddings, sent_embeddings.T)
-    sim_matrix = np.clip(sim_matrix, 0.0, 1.0)
+    inputs = tokenized_sentences + ([tokenized_title] if tokenized_title else [])
+    embeddings = model.encode(inputs, normalize_embeddings=True, show_progress_bar=False)
+
+    sent_embeddings = embeddings[:len(tokenized_sentences)]
+    sim_matrix = np.clip(np.matmul(sent_embeddings, sent_embeddings.T), 0.0, 1.0)
     np.fill_diagonal(sim_matrix, 0.0)
 
     if tokenized_title:
-        title_embedding = model.encode([tokenized_title], normalize_embeddings=True)[0]
+        title_embedding = embeddings[-1]
         title_sim = np.clip(np.matmul(sent_embeddings, title_embedding), 0.0, 1.0)
     else:
         title_sim = np.zeros(len(tokenized_sentences))
@@ -100,9 +101,9 @@ def compute_sbert_similarity(tokenized_sentences: list[str], tokenized_title: st
 
 
 def compute_position_weights(n_sentences: int) -> np.ndarray:
-    """Trọng số vị trí theo cấu trúc kim tự tháp ngược của báo chí."""
+    """Trọng số vị trí bám sát đặc trưng kim tự tháp ngược của báo chí."""
     indices = np.arange(n_sentences, dtype=float)
-    weights = 1.0 / np.log2(indices + 2.0)
+    weights = np.exp(-0.25 * indices) + 0.15
     return weights / weights.sum()
 
 
@@ -178,11 +179,11 @@ def summarize_with_details(
     num_sentences: int = 2,
     title: str = "",
     method: str = "hybrid",
-    alpha: float = 0.7,
+    alpha: float = 0.75,
     use_title_bias: bool = True,
     use_position_bias: bool = True,
     use_mmr: bool = True,
-    mmr_lambda: float = 0.7,
+    mmr_lambda: float = 0.85,
 ) -> dict:
     """
     Hàm tóm tắt đầy đủ trả về cả kết quả lẫn metadata phục vụ đánh giá và hiển thị UI.
